@@ -16,7 +16,7 @@ class ResourceDiscovery:
 
         self.metrics_adapter = MetricsAdapter()
 
-    def discover(self) -> List[Dict]:
+    def discover_resources(self) -> List[Dict]:
 
         logger.info(
             "Starting resource discovery..."
@@ -36,7 +36,10 @@ class ResourceDiscovery:
                     {
                         "instance": labels.get("instance"),
                         "job": labels.get("job"),
-                        "status": metric.get("value", [None, "0"])[1],
+                        "status": metric.get(
+                            "value",
+                            [None, "0"],
+                        )[1],
                     }
                 )
 
@@ -55,3 +58,8 @@ class ResourceDiscovery:
             raise MetricsUnavailableException(
                 str(exc)
             )
+
+    # Backward compatibility
+    def discover(self):
+
+        return self.discover_resources()

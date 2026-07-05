@@ -1,25 +1,24 @@
 from typing import List
 
 from app.monitoring.resource_discovery import ResourceDiscovery
-from app.monitoring.history_repository import HistoryRepository
-from app.monitoring.metrics_parser import MetricsParser
+from app.monitoring.metrics_adapter import MetricsAdapter
 
 from app.models.resource import Resource
 
 from app.config.logging_config import logger
+from app.config.settings import ResourceDiscoveryConfig
 
 
 class ResourceInventory:
     """
-    Maintains an inventory of all monitored resources
-    discovered from Prometheus.
+    Builds the resource inventory from Prometheus.
     """
 
     def __init__(self):
 
         self.discovery = ResourceDiscovery()
 
-        self.history_repository = HistoryRepository()
+        self.metrics_adapter = MetricsAdapter()
 
     def build_inventory(self) -> List[Resource]:
 
@@ -27,92 +26,133 @@ class ResourceInventory:
             "Building resource inventory..."
         )
 
-        discovered_resources = self.discovery.discover()
+        discovered_resources = (
+            self.discovery.discover_resources()
+        )
 
-        inventory = []
+        inventory: List[Resource] = []
 
-        for resource in discovered_resources:
+        for discovered in discovered_resources:
 
-            instance = resource["instance"]
+            try:
 
-            logger.info(
-                f"Collecting metrics for {instance}"
-            )
+                instance = discovered["instance"]
 
-            history = self.history_repository.get_complete_history(
-                instance
-            )
+                logger.info(
+                    f"Collecting metrics for {instance}"
+                )
 
-            cpu_history = MetricsParser.parse(
-                history["cpu"]
-            )
+                resource_config = ResourceDiscoveryConfig.get_resource_config(
+                    instance=instance,
+                    job=discovered.get("job"),
+                )
 
-            memory_history = MetricsParser.parse(
-                history["memory"]
-            )
+                cpu_percent = self._query_metric(
+                    (
+                        f'100 - (avg by(instance) '
+                        f'(rate(node_cpu_seconds_total{{mode="idle",instance="{instance}"}}[5m])) * 100)'
+                    ),
+                    clamp_percent=True,
+                )
 
-            disk_history = MetricsParser.parse(
-                history["disk"]
-            )
+                ram_percent = self._query_metric(
+                    (
+                        f'(1 - (node_memory_MemAvailable_bytes{{instance="{instance}"}} '
+                        f'/ node_memory_MemTotal_bytes{{instance="{instance}"}})) * 100'
+                    ),
+                    clamp_percent=True,
+                )
 
-            network_history = MetricsParser.parse(
-                history["network"]
-            )
+                disk_percent = self._query_metric(
+                    (
+                        f'100 - ((node_filesystem_avail_bytes{{instance="{instance}",mountpoint="/"}} '
+                        f'/ node_filesystem_size_bytes{{instance="{instance}",mountpoint="/"}}) * 100)'
+                    ),
+                    clamp_percent=True,
+                )
 
-            cpu = (
-                sum(cpu_history) / len(cpu_history)
-                if cpu_history
-                else 0
-            )
+                network_bytes_per_second = self._query_metric(
+                    (
+                        f'rate(node_network_receive_bytes_total{{instance="{instance}"}}[5m])'
+                    )
+                )
 
-            memory = (
-                sum(memory_history) / len(memory_history)
-                if memory_history
-                else 0
-            )
+                inventory.append(
 
-            disk = (
-                sum(disk_history) / len(disk_history)
-                if disk_history
-                else 0
-            )
+                    Resource(
 
-            network = (
-                sum(network_history) / len(network_history)
-                if network_history
-                else 0
-            )
+                        provider=resource_config["provider"],
 
-            inventory.append(
+                        instance_type=resource_config["instance_type"],
 
-                Resource(
+                        prometheus_instance=instance,
 
-                    provider="aws",
+                        vcpu=resource_config["vcpu"],
 
-                    instance_type="t3.xlarge",
+                        ram_gb=resource_config["ram_gb"],
 
-                    prometheus_instance=instance,
+                        cpu_percent=cpu_percent,
 
-                    vcpu=4,
+                        ram_percent=ram_percent,
 
-                    ram_gb=16,
+                        disk_percent=disk_percent,
 
-                    cpu_percent=round(cpu, 2),
+                        network_bytes_per_second=network_bytes_per_second,
 
-                    ram_percent=round(memory, 2),
+                        monthly_cost=resource_config["monthly_cost"],
 
-                    disk_percent=round(disk, 2),
-
-                    network_percent=round(network, 2),
-
-                    monthly_cost=9300,
+                    )
 
                 )
 
-            )
+            except Exception as exc:
+
+                logger.exception(
+                    f"Inventory collection failed for "
+                    f"{discovered.get('instance')}: {exc}"
+                )
+
+                continue
 
         logger.info(
             f"Inventory built with {len(inventory)} resources."
         )
 
         return inventory
+
+    def _query_metric(
+        self,
+        query: str,
+        clamp_percent: bool = False,
+    ) -> float:
+
+        result = self.metrics_adapter.query(
+            query
+        )
+
+        if not result:
+            return 0.0
+
+        value = (
+            result[0]
+            .get("value", [None, 0.0])[1]
+        )
+
+        try:
+            metric_value = round(
+                float(value),
+                2,
+            )
+        except (TypeError, ValueError):
+            return 0.0
+
+        if clamp_percent:
+            return max(
+                0.0,
+                min(metric_value, 100.0),
+            )
+
+        return max(
+            0.0,
+            metric_value,
+        )

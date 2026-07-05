@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from pydantic import BaseModel, Field
 
 from app.database.crud import DatabaseCRUD
 
@@ -11,6 +12,25 @@ from app.recommendation_engine.waste_calculator import (
 )
 
 from app.config.logging_config import logger
+
+
+class DashboardResponse(BaseModel):
+
+    total_resources: int = Field(..., ge=0)
+
+    total_recommendations: int = Field(..., ge=0)
+
+    healthy_resources: int = Field(..., ge=0)
+
+    critical_resources: int = Field(..., ge=0)
+
+    total_monthly_cost: float = Field(..., ge=0)
+
+    estimated_monthly_waste: float = Field(..., ge=0)
+
+    estimated_monthly_savings: float = Field(..., ge=0)
+
+    average_optimization_score: float = Field(..., ge=0, le=100)
 
 
 class DashboardService:

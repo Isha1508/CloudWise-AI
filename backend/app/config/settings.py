@@ -54,3 +54,35 @@ class OptimizationPolicy:
         }
 
     }
+
+
+class ResourceDiscoveryConfig:
+
+    DEFAULT_RESOURCE = {
+
+        "provider": "aws",
+
+        "instance_type": "t3.xlarge",
+
+        "vcpu": 4,
+
+        "ram_gb": 16,
+
+        "monthly_cost": 9300,
+
+    }
+
+    RESOURCE_MAPPINGS = {}
+
+    @classmethod
+    def get_resource_config(
+        cls,
+        instance: str,
+        job: str | None = None,
+    ):
+
+        return (
+            cls.RESOURCE_MAPPINGS.get(instance)
+            or cls.RESOURCE_MAPPINGS.get(job)
+            or cls.DEFAULT_RESOURCE
+        )

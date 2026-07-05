@@ -4,9 +4,7 @@ from sqlalchemy.orm import Session
 from app.database.database import SessionLocal
 from app.database.crud import DatabaseCRUD
 
-from app.monitoring.resource_discovery import ResourceDiscovery
 from app.services.resource_service import ResourceService
-
 from app.recommendation_engine.engine import RecommendationEngine
 
 from app.config.logging_config import logger
@@ -17,8 +15,6 @@ class CloudWiseScheduler:
     def __init__(self):
 
         self.scheduler = BackgroundScheduler()
-
-        self.discovery = ResourceDiscovery()
 
         self.resource_service = ResourceService()
 
@@ -31,19 +27,12 @@ class CloudWiseScheduler:
         )
 
         self.scheduler.add_job(
-
             self.run,
-
             trigger="interval",
-
             minutes=5,
-
             id="cloudwise_scheduler",
-
             replace_existing=True,
-
             max_instances=1,
-
         )
 
         self.scheduler.start()
@@ -63,103 +52,92 @@ class CloudWiseScheduler:
     def run(self):
 
         logger.info(
-            "Running scheduled discovery cycle..."
+            "Running scheduler cycle..."
         )
 
         db: Session = SessionLocal()
 
         try:
 
-            discovered_resources = (
-                self.discovery.discover_resources()
+            resources = self.resource_service.synchronize_resources(
+                db
             )
 
             logger.info(
-                f"Discovered {len(discovered_resources)} resources."
+                f"Processing {len(resources)} resources."
             )
 
-            for resource in discovered_resources:
+            for db_resource in resources:
 
-                existing = (
-                    DatabaseCRUD.get_resource_by_instance(
-                        db,
-                        resource.prometheus_instance,
-                    )
-                )
+                try:
 
-                if existing is None:
-
-                    existing = DatabaseCRUD.create_resource(
-                        db,
-                        resource,
-                    )
-
-                    logger.info(
-                        f"Added new resource: "
-                        f"{resource.prometheus_instance}"
-                    )
-
-                else:
-
-                    existing = (
-                        DatabaseCRUD.update_resource_metrics(
-                            db=db,
-                            resource_id=existing.id,
-                            cpu_percent=resource.cpu_percent,
-                            ram_percent=resource.ram_percent,
-                            disk_percent=resource.disk_percent,
-                            network_percent=resource.network_percent,
+                    resource = (
+                        self.resource_service.to_resource_model(
+                            db_resource
                         )
                     )
 
-                DatabaseCRUD.save_metrics_snapshot(
-
-                    db=db,
-
-                    resource_id=existing.id,
-
-                    cpu_percent=existing.cpu_percent,
-
-                    ram_percent=existing.ram_percent,
-
-                    disk_percent=existing.disk_percent,
-
-                    network_percent=existing.network_percent,
-
-                )
-
-                recommendation = (
-                    self.engine.generate_recommendation(
-                        existing
+                    recommendation = (
+                        self.engine.generate_recommendation(
+                            resource
+                        )
                     )
-                )
 
-                DatabaseCRUD.save_recommendation(
+                    existing = (
+                        DatabaseCRUD.get_recommendations_by_resource(
+                            db,
+                            db_resource.id,
+                        )
+                    )
 
-                    db=db,
+                    if not existing:
 
-                    resource_id=existing.id,
+                        DatabaseCRUD.save_recommendation(
+                            db=db,
+                            resource_id=db_resource.id,
+                            recommended_instance=recommendation.recommended_instance,
+                            recommended_monthly_cost=recommendation.recommended_monthly_cost,
+                            monthly_savings=recommendation.monthly_savings,
+                            yearly_savings=recommendation.yearly_savings,
+                            confidence=recommendation.confidence,
+                            risk=recommendation.risk,
+                        )
 
-                    recommended_instance=recommendation.recommended_instance,
+                    else:
 
-                    monthly_savings=recommendation.monthly_savings,
+                        DatabaseCRUD.update_recommendation(
+                            db=db,
+                            recommendation_id=existing[0].id,
+                            recommended_instance=recommendation.recommended_instance,
+                            recommended_monthly_cost=recommendation.recommended_monthly_cost,
+                            monthly_savings=recommendation.monthly_savings,
+                            yearly_savings=recommendation.yearly_savings,
+                            confidence=recommendation.confidence,
+                            risk=recommendation.risk,
+                        )
 
-                    yearly_savings=recommendation.yearly_savings,
+                    logger.info(
+                        f"Recommendation generated for "
+                        f"{db_resource.prometheus_instance}"
+                    )
 
-                    confidence=recommendation.confidence,
+                except Exception as exc:
 
-                    risk=recommendation.risk,
+                    logger.exception(
+                        f"Recommendation processing failed for "
+                        f"{db_resource.prometheus_instance}: {exc}"
+                    )
 
-                )
+                    continue
 
             logger.info(
                 "Scheduler cycle completed successfully."
             )
 
-        except Exception as ex:
+        except Exception as exc:
 
             logger.exception(
-                f"Scheduler failed: {ex}"
+                f"Scheduler execution failed: {exc}"
             )
 
         finally:

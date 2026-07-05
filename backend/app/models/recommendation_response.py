@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RecommendationResponse(BaseModel):
@@ -30,3 +32,51 @@ class RecommendationResponse(BaseModel):
     risk: str
 
     reason: str
+
+
+class StoredRecommendationResponse(BaseModel):
+
+    id: int
+
+    resource_id: int
+
+    recommended_instance: str
+
+    recommended_monthly_cost: float = Field(..., ge=0)
+
+    monthly_savings: float = Field(..., ge=0)
+
+    yearly_savings: float = Field(..., ge=0)
+
+    confidence: int = Field(..., ge=0, le=100)
+
+    risk: str
+
+    status: str
+
+    created_at: datetime
+
+    updated_at: datetime
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+
+class AuditLogResponse(BaseModel):
+
+    id: int
+
+    action: str
+
+    resource: str
+
+    performed_by: str
+
+    timestamp: datetime
+
+    remarks: str
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )

@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from datetime import datetime
 
 from app.database.models import (
     ResourceModel,
@@ -31,7 +32,7 @@ class DatabaseCRUD:
             cpu_percent=resource.cpu_percent,
             ram_percent=resource.ram_percent,
             disk_percent=resource.disk_percent,
-            network_percent=resource.network_percent,
+            network_bytes_per_second=resource.network_bytes_per_second,
             monthly_cost=resource.monthly_cost,
         )
 
@@ -86,7 +87,7 @@ class DatabaseCRUD:
         cpu_percent: float,
         ram_percent: float,
         disk_percent: float,
-        network_percent: float,
+        network_bytes_per_second: float,
     ):
 
         resource = (
@@ -103,7 +104,9 @@ class DatabaseCRUD:
         resource.cpu_percent = cpu_percent
         resource.ram_percent = ram_percent
         resource.disk_percent = disk_percent
-        resource.network_percent = network_percent
+        resource.network_bytes_per_second = (
+            network_bytes_per_second
+        )
 
         db.commit()
         db.refresh(resource)
@@ -121,7 +124,7 @@ class DatabaseCRUD:
         cpu_percent: float,
         ram_percent: float,
         disk_percent: float,
-        network_percent: float,
+        network_bytes_per_second: float,
     ):
 
         snapshot = ResourceMetricsHistoryModel(
@@ -129,7 +132,7 @@ class DatabaseCRUD:
             cpu_percent=cpu_percent,
             ram_percent=ram_percent,
             disk_percent=disk_percent,
-            network_percent=network_percent,
+            network_bytes_per_second=network_bytes_per_second,
         )
 
         db.add(snapshot)
@@ -226,7 +229,7 @@ class DatabaseCRUD:
         )
 
         return [
-            h.network_percent
+            h.network_bytes_per_second
             for h in reversed(history)
         ]
 
@@ -239,6 +242,7 @@ class DatabaseCRUD:
         db: Session,
         resource_id: int,
         recommended_instance: str,
+        recommended_monthly_cost: float,
         monthly_savings: float,
         yearly_savings: float,
         confidence: int,
@@ -248,6 +252,7 @@ class DatabaseCRUD:
         recommendation = RecommendationModel(
             resource_id=resource_id,
             recommended_instance=recommended_instance,
+            recommended_monthly_cost=recommended_monthly_cost,
             monthly_savings=monthly_savings,
             yearly_savings=yearly_savings,
             confidence=confidence,
@@ -255,6 +260,43 @@ class DatabaseCRUD:
         )
 
         db.add(recommendation)
+        db.commit()
+        db.refresh(recommendation)
+
+        return recommendation
+
+    @staticmethod
+    def update_recommendation(
+        db: Session,
+        recommendation_id: int,
+        recommended_instance: str,
+        recommended_monthly_cost: float,
+        monthly_savings: float,
+        yearly_savings: float,
+        confidence: int,
+        risk: str,
+    ):
+
+        recommendation = DatabaseCRUD.get_recommendation(
+            db,
+            recommendation_id,
+        )
+
+        if recommendation is None:
+            return None
+
+        recommendation.recommended_instance = (
+            recommended_instance
+        )
+        recommendation.recommended_monthly_cost = (
+            recommended_monthly_cost
+        )
+        recommendation.monthly_savings = monthly_savings
+        recommendation.yearly_savings = yearly_savings
+        recommendation.confidence = confidence
+        recommendation.risk = risk
+        recommendation.updated_at = datetime.utcnow()
+
         db.commit()
         db.refresh(recommendation)
 

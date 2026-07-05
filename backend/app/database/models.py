@@ -23,7 +23,11 @@ class ResourceModel(Base):
 
     instance_type = Column(String, nullable=False)
 
-    prometheus_instance = Column(String, unique=True)
+    prometheus_instance = Column(
+        String,
+        unique=True,
+        index=True,
+    )
 
     vcpu = Column(Integer)
 
@@ -35,7 +39,7 @@ class ResourceModel(Base):
 
     disk_percent = Column(Float)
 
-    network_percent = Column(Float)
+    network_bytes_per_second = Column(Float)
 
     monthly_cost = Column(Float)
 
@@ -71,6 +75,7 @@ class ResourceMetricsHistoryModel(Base):
         Integer,
         ForeignKey("resources.id"),
         nullable=False,
+        index=True,
     )
 
     cpu_percent = Column(
@@ -88,7 +93,7 @@ class ResourceMetricsHistoryModel(Base):
         nullable=False,
     )
 
-    network_percent = Column(
+    network_bytes_per_second = Column(
         Float,
         nullable=False,
     )
@@ -97,6 +102,7 @@ class ResourceMetricsHistoryModel(Base):
         DateTime,
         default=datetime.utcnow,
         nullable=False,
+        index=True,
     )
 
     resource = relationship(
@@ -113,9 +119,12 @@ class RecommendationModel(Base):
     resource_id = Column(
         Integer,
         ForeignKey("resources.id"),
+        index=True,
     )
 
     recommended_instance = Column(String)
+
+    recommended_monthly_cost = Column(Float)
 
     monthly_savings = Column(Float)
 
@@ -128,11 +137,19 @@ class RecommendationModel(Base):
     status = Column(
         String,
         default="Pending",
+        index=True,
     )
 
     created_at = Column(
         DateTime,
         default=datetime.utcnow,
+        index=True,
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     resource = relationship(

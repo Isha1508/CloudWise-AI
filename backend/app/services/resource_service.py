@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.database.crud import DatabaseCRUD
 from app.monitoring.resource_inventory import ResourceInventory
+from app.models.resource import Resource
 
 from app.config.logging_config import logger
 
@@ -18,42 +19,71 @@ class ResourceService:
     ):
 
         logger.info(
-            "Synchronizing resources..."
+            "Synchronizing discovered resources..."
         )
 
-        discovered_resources = self.inventory.build_inventory()
+        discovered_resources = (
+            self.inventory.build_inventory()
+        )
 
-        existing_resources = DatabaseCRUD.get_resources(db)
-
-        existing_instances = {
-
-            resource.prometheus_instance
-
-            for resource in existing_resources
-
-        }
-
-        new_resources = 0
+        synchronized_resources = []
 
         for resource in discovered_resources:
 
-            if (
-                resource.prometheus_instance
-                not in existing_instances
-            ):
+            existing = (
+                DatabaseCRUD.get_resource_by_instance(
+                    db,
+                    resource.prometheus_instance,
+                )
+            )
 
-                DatabaseCRUD.create_resource(
+            if existing is None:
+
+                existing = DatabaseCRUD.create_resource(
                     db,
                     resource,
                 )
 
-                new_resources += 1
+                logger.info(
+                    f"Added resource {resource.prometheus_instance}"
+                )
+
+            else:
+
+                existing = (
+                    DatabaseCRUD.update_resource_metrics(
+                        db=db,
+                        resource_id=existing.id,
+                        cpu_percent=resource.cpu_percent,
+                        ram_percent=resource.ram_percent,
+                        disk_percent=resource.disk_percent,
+                        network_bytes_per_second=resource.network_bytes_per_second,
+                    )
+                )
+
+            DatabaseCRUD.save_metrics_snapshot(
+
+                db=db,
+
+                resource_id=existing.id,
+
+                cpu_percent=existing.cpu_percent,
+
+                ram_percent=existing.ram_percent,
+
+                disk_percent=existing.disk_percent,
+
+                network_bytes_per_second=existing.network_bytes_per_second,
+
+            )
+
+            synchronized_resources.append(existing)
 
         logger.info(
-            f"{new_resources} new resources synchronized."
+            f"Synchronized {len(synchronized_resources)} resources."
         )
 
-        return DatabaseCRUD.get_resources(db)
+        return synchronized_resources
 
     def get_all_resources(
         self,
@@ -71,4 +101,33 @@ class ResourceService:
         return DatabaseCRUD.get_resource(
             db,
             resource_id,
+        )
+
+    @staticmethod
+    def to_resource_model(
+        db_resource,
+    ) -> Resource:
+
+        return Resource(
+
+            provider=db_resource.provider,
+
+            instance_type=db_resource.instance_type,
+
+            prometheus_instance=db_resource.prometheus_instance,
+
+            vcpu=db_resource.vcpu,
+
+            ram_gb=db_resource.ram_gb,
+
+            cpu_percent=db_resource.cpu_percent,
+
+            ram_percent=db_resource.ram_percent,
+
+            disk_percent=db_resource.disk_percent,
+
+            network_bytes_per_second=db_resource.network_bytes_per_second,
+
+            monthly_cost=db_resource.monthly_cost,
+
         )

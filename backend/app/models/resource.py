@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Resource(BaseModel):
@@ -57,15 +59,25 @@ class Resource(BaseModel):
         description="Current Disk utilization (%)",
     )
 
-    network_percent: float = Field(
+    network_bytes_per_second: float = Field(
         ...,
         ge=0,
-        le=100,
-        description="Current Network utilization (%)",
+        description="Current network throughput in bytes per second",
     )
 
     monthly_cost: float = Field(
         ...,
         ge=0,
         description="Monthly cost of the resource",
+    )
+
+
+class ResourceResponse(Resource):
+
+    id: int
+
+    discovered_at: datetime
+
+    model_config = ConfigDict(
+        from_attributes=True
     )

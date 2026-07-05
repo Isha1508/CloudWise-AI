@@ -1,21 +1,13 @@
 from typing import List
 
+from sqlalchemy.orm import Session
+
+from app.database.crud import DatabaseCRUD
+
 from app.models.executive_summary_models import (
     RecommendationAnalysis,
     RecommendationResult,
     ExecutiveSummary,
-)
-
-from app.models.executive_summary_request import (
-    ExecutiveSummaryRequest,
-)
-
-from app.models.recommendation_response import (
-    RecommendationResponse,
-)
-
-from app.recommendation_engine.engine import (
-    RecommendationEngine,
 )
 
 from app.recommendation_engine.trend_analyzer import (
@@ -42,9 +34,19 @@ from app.recommendation_engine.priority_ranker import (
     PriorityRanker,
 )
 
+from app.recommendation_engine.usage_calculator import (
+    UsageCalculator,
+)
+
+from app.recommendation_engine.buffer_calculator import (
+    BufferCalculator,
+)
+
 from app.recommendation_engine.executive_summary import (
     ExecutiveSummaryGenerator,
 )
+
+from app.services.resource_service import ResourceService
 
 from app.config.logging_config import logger
 
@@ -52,8 +54,6 @@ from app.config.logging_config import logger
 class ExecutiveAnalysisService:
 
     def __init__(self):
-
-        self.recommendation_engine = RecommendationEngine()
 
         self.trend_analyzer = TrendAnalyzer()
 
@@ -79,7 +79,7 @@ class ExecutiveAnalysisService:
 
     def generate(
         self,
-        request: ExecutiveSummaryRequest,
+        db: Session,
     ) -> ExecutiveSummary:
 
         logger.info(
@@ -88,31 +88,41 @@ class ExecutiveAnalysisService:
 
         analyses: List[RecommendationAnalysis] = []
 
-        for resource in request.resources:
+        recommendations = DatabaseCRUD.get_recommendations(
+            db
+        )
+
+        for stored_recommendation in recommendations:
+
+            db_resource = stored_recommendation.resource
+
+            if db_resource is None:
+                continue
+
+            resource = ResourceService.to_resource_model(
+                db_resource
+            )
 
             logger.info(
                 f"Processing resource "
                 f"{resource.instance_type}"
             )
 
-            recommendation = (
-                self.recommendation_engine.generate_recommendation(
-                    resource,
-                    request.policy_name,
-                )
+            cpu_history = DatabaseCRUD.get_cpu_history(
+                db,
+                db_resource.id,
             )
 
-            if not isinstance(
-                recommendation,
-                RecommendationResponse,
-            ):
-                continue
+            memory_history = DatabaseCRUD.get_memory_history(
+                db,
+                db_resource.id,
+            )
 
-            history = HistoryRepository().get_complete_history(instance)
+            if not cpu_history:
+                cpu_history = [resource.cpu_percent]
 
-            cpu_history = MetricsParser.parse(history["cpu"])
-
-            memory_history = MetricsParser.parse(history["memory"])
+            if not memory_history:
+                memory_history = [resource.ram_percent]
 
             trend = self.trend_analyzer.analyze(
                 cpu_history,
@@ -123,38 +133,48 @@ class ExecutiveAnalysisService:
                 self.optimization_score_calculator.calculate(
                     cpu_average=trend.cpu_average,
                     memory_average=trend.memory_average,
-                    monthly_savings=recommendation.monthly_savings,
+                    monthly_savings=stored_recommendation.monthly_savings,
                     cpu_trend=trend.cpu_trend,
                     cpu_stability=trend.cpu_stability,
                 )
             )
 
             waste = self.waste_calculator.calculate(
-                current_monthly_cost=recommendation.current_monthly_cost,
+                current_monthly_cost=resource.monthly_cost,
                 cpu_average=trend.cpu_average,
                 memory_average=trend.memory_average,
             )
 
             forecast = (
                 self.forecast_calculator.forecast(
-                    recommendation.monthly_savings
+                    stored_recommendation.monthly_savings
                 )
+            )
+
+            actual_cpu, actual_ram = UsageCalculator.calculate(
+                resource
+            )
+
+            required_cpu, required_ram = BufferCalculator.apply(
+                actual_cpu,
+                actual_ram,
+                "Balanced",
             )
 
             explainability = (
                 self.explainability_generator.generate(
-                    current_instance=recommendation.current_instance,
-                    recommended_instance=recommendation.recommended_instance,
+                    current_instance=resource.instance_type,
+                    recommended_instance=stored_recommendation.recommended_instance,
                     cpu_average=trend.cpu_average,
                     memory_average=trend.memory_average,
                     optimization_score=optimization.optimization_score,
                     priority=optimization.priority,
-                    monthly_savings=recommendation.monthly_savings,
-                    yearly_savings=recommendation.yearly_savings,
+                    monthly_savings=stored_recommendation.monthly_savings,
+                    yearly_savings=stored_recommendation.yearly_savings,
                     cpu_trend=trend.cpu_trend,
                     cpu_stability=trend.cpu_stability,
-                    confidence=recommendation.confidence,
-                    risk=recommendation.risk,
+                    confidence=stored_recommendation.confidence,
+                    risk=stored_recommendation.risk,
                 )
             )
 
@@ -164,31 +184,31 @@ class ExecutiveAnalysisService:
 
                     recommendation=RecommendationResult(
 
-                        current_instance=recommendation.current_instance,
+                        current_instance=resource.instance_type,
 
-                        recommended_instance=recommendation.recommended_instance,
+                        recommended_instance=stored_recommendation.recommended_instance,
 
-                        current_monthly_cost=recommendation.current_monthly_cost,
+                        current_monthly_cost=resource.monthly_cost,
 
-                        recommended_monthly_cost=recommendation.recommended_monthly_cost,
+                        recommended_monthly_cost=stored_recommendation.recommended_monthly_cost,
 
-                        monthly_savings=recommendation.monthly_savings,
+                        monthly_savings=stored_recommendation.monthly_savings,
 
-                        yearly_savings=recommendation.yearly_savings,
+                        yearly_savings=stored_recommendation.yearly_savings,
 
-                        actual_cpu_used=recommendation.actual_cpu_used,
+                        actual_cpu_used=actual_cpu,
 
-                        actual_ram_used=recommendation.actual_ram_used,
+                        actual_ram_used=actual_ram,
 
-                        required_cpu_after_buffer=recommendation.required_cpu_after_buffer,
+                        required_cpu_after_buffer=required_cpu,
 
-                        required_ram_after_buffer=recommendation.required_ram_after_buffer,
+                        required_ram_after_buffer=required_ram,
 
-                        optimization_policy=recommendation.optimization_policy,
+                        optimization_policy="Balanced",
 
-                        confidence=recommendation.confidence,
+                        confidence=stored_recommendation.confidence,
 
-                        risk=recommendation.risk,
+                        risk=stored_recommendation.risk,
 
                     ),
 
