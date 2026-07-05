@@ -1,26 +1,31 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class RecommendationResponse(BaseModel):
 
     current_instance: str
+
     recommended_instance: str
 
-    current_monthly_cost: float
-    recommended_monthly_cost: float
+    current_monthly_cost: float = Field(..., ge=0)
 
-    monthly_savings: float
-    yearly_savings: float
+    recommended_monthly_cost: float = Field(..., ge=0)
 
-    actual_cpu_used: float
-    actual_ram_used: float
+    monthly_savings: float = Field(..., ge=0)
 
-    required_cpu_after_buffer: float
-    required_ram_after_buffer: float
+    yearly_savings: float = Field(..., ge=0)
+
+    actual_cpu_used: float = Field(..., ge=0)
+
+    actual_ram_used: float = Field(..., ge=0)
+
+    required_cpu_after_buffer: float = Field(..., ge=0)
+
+    required_ram_after_buffer: float = Field(..., ge=0)
 
     optimization_policy: str
 
-    confidence: int
+    confidence: int = Field(..., ge=0, le=100)
 
     risk: str
 

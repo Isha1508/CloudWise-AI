@@ -1,46 +1,67 @@
-import json
-import os
-
 from app.pricing.base_pricing_service import BasePricingService
+from app.pricing.pricing_catalog import AWS_PRICING
+
+from app.config.logging_config import logger
+
+from app.exceptions.recommendation_exceptions import (
+    PricingCatalogException,
+)
 
 
 class AWSPricingService(BasePricingService):
+    """
+    AWS implementation of the pricing service.
 
-    def __init__(self):
+    Responsible for selecting the cheapest AWS instance
+    that satisfies the required CPU and RAM.
+    """
 
-        current_dir = os.path.dirname(os.path.abspath(__file__))
+    def get_best_instance(
+        self,
+        required_cpu: float,
+        required_ram: float,
+    ):
 
-        project_root = os.path.abspath(
-            os.path.join(current_dir, "..", "..", "..")
+        logger.info(
+            "Searching AWS pricing catalog "
+            f"(CPU={required_cpu:.2f}, RAM={required_ram:.2f})"
         )
 
-        catalog_path = os.path.join(
-            project_root,
-            "pricing_catalog",
-            "aws.json"
-        )
+        if not AWS_PRICING:
+            logger.error("AWS pricing catalog is empty.")
 
-        with open(catalog_path, "r") as file:
-            self.instances = json.load(file)
+            raise PricingCatalogException(
+                "AWS pricing catalog is unavailable."
+            )
 
-    def get_best_instance(self, required_cpu, required_ram):
+        suitable_instances = []
 
-        suitable = []
-
-        for instance in self.instances:
+        for instance in AWS_PRICING:
 
             if (
                 instance["vcpu"] >= required_cpu
-                and
-                instance["ram"] >= required_ram
+                and instance["ram"] >= required_ram
             ):
-                suitable.append(instance)
 
-        if not suitable:
+                suitable_instances.append(instance)
+
+        if not suitable_instances:
+
+            logger.warning(
+                "No AWS instance satisfies the required resources."
+            )
+
             return None
 
-        suitable.sort(
-            key=lambda x: x["monthly_cost"]
+        recommendation = min(
+            suitable_instances,
+            key=lambda instance: instance["monthly_cost"],
         )
 
-        return suitable[0]
+        logger.info(
+            "Selected AWS instance: "
+            f"{recommendation['instance']} "
+            f"(₹{recommendation['monthly_cost']}/month)"
+        )
+
+        return recommendation

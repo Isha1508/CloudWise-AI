@@ -1,0 +1,151 @@
+from sqlalchemy.orm import Session
+
+from app.database.crud import DatabaseCRUD
+
+from app.recommendation_engine.optimization_score_calculator import (
+    OptimizationScoreCalculator,
+)
+
+from app.recommendation_engine.waste_calculator import (
+    WasteCalculator,
+)
+
+from app.config.logging_config import logger
+
+
+class DashboardService:
+
+    def __init__(self):
+
+        self.optimization_calculator = (
+            OptimizationScoreCalculator()
+        )
+
+        self.waste_calculator = WasteCalculator()
+
+    def get_dashboard(
+        self,
+        db: Session,
+    ):
+
+        logger.info(
+            "Generating dashboard..."
+        )
+
+        resources = DatabaseCRUD.get_resources(
+            db
+        )
+
+        recommendations = (
+            DatabaseCRUD.get_recommendations(
+                db
+            )
+        )
+
+        total_resources = len(resources)
+
+        total_recommendations = len(
+            recommendations
+        )
+
+        healthy = 0
+        critical = 0
+
+        total_monthly_cost = 0
+
+        estimated_monthly_waste = 0
+
+        estimated_monthly_savings = 0
+
+        optimization_scores = []
+
+        for resource in resources:
+
+            total_monthly_cost += (
+                resource.monthly_cost
+            )
+
+            optimization = (
+                self.optimization_calculator.calculate(
+                    cpu_average=resource.cpu_percent,
+                    memory_average=resource.ram_percent,
+                    monthly_savings=resource.monthly_cost
+                    * 0.20,
+                    cpu_trend="Stable",
+                    cpu_stability="High",
+                )
+            )
+
+            optimization_scores.append(
+                optimization.optimization_score
+            )
+
+            waste = (
+                self.waste_calculator.calculate(
+                    current_monthly_cost=resource.monthly_cost,
+                    cpu_average=resource.cpu_percent,
+                    memory_average=resource.ram_percent,
+                )
+            )
+
+            estimated_monthly_waste += (
+                waste.estimated_monthly_waste
+            )
+
+            estimated_monthly_savings += (
+                waste.estimated_monthly_waste
+            )
+
+            if optimization.priority in (
+                "Low",
+                "Ignore",
+            ):
+
+                healthy += 1
+
+            else:
+
+                critical += 1
+
+        average_score = (
+            round(
+                sum(optimization_scores)
+                / len(optimization_scores),
+                2,
+            )
+            if optimization_scores
+            else 0
+        )
+
+        logger.info(
+            "Dashboard generated successfully."
+        )
+
+        return {
+
+            "total_resources": total_resources,
+
+            "total_recommendations": total_recommendations,
+
+            "healthy_resources": healthy,
+
+            "critical_resources": critical,
+
+            "total_monthly_cost": round(
+                total_monthly_cost,
+                2,
+            ),
+
+            "estimated_monthly_waste": round(
+                estimated_monthly_waste,
+                2,
+            ),
+
+            "estimated_monthly_savings": round(
+                estimated_monthly_savings,
+                2,
+            ),
+
+            "average_optimization_score": average_score,
+
+        }
