@@ -98,11 +98,11 @@ class RecommendationEngine:
         )
 
         logger.info(
-            f"Monthly Savings: ₹{monthly:.2f}"
+            f"Monthly Savings: INR{monthly:.2f}"
         )
 
         logger.info(
-            f"Yearly Savings: ₹{yearly:.2f}"
+            f"Yearly Savings: INR{yearly:.2f}"
         )
 
         # Step 6 - Calculate confidence

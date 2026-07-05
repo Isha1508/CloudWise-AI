@@ -61,7 +61,7 @@ class AWSPricingService(BasePricingService):
         logger.info(
             "Selected AWS instance: "
             f"{recommendation['instance']} "
-            f"(₹{recommendation['monthly_cost']}/month)"
+            f"(INR{recommendation['monthly_cost']}/month)"
         )
 
         return recommendation
