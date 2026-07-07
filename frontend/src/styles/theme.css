@@ -1,0 +1,95 @@
+:root {
+  /* ===============================
+     CloudWise AI Color System
+     =============================== */
+
+  --background: #0b0f1a;
+  --surface: #111827;
+  --card: #141b2d;
+
+  --primary: #6366f1;
+  --secondary: #8b5cf6;
+  --accent: #06b6d4;
+
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+
+  --border: rgba(255, 255, 255, 0.08);
+
+  /* ===============================
+     Glass
+     =============================== */
+
+  --glass-bg: rgba(20, 27, 45, 0.72);
+
+  --glass-border: rgba(255, 255, 255, 0.08);
+
+  --glass-blur: 18px;
+
+  /* ===============================
+     Glow
+     =============================== */
+
+  --glow-primary: 0 0 40px rgba(99, 102, 241, 0.35);
+
+  --glow-secondary: 0 0 40px rgba(139, 92, 246, 0.28);
+
+  --glow-accent: 0 0 35px rgba(6, 182, 212, 0.28);
+
+  /* ===============================
+     Radius
+     =============================== */
+
+  --radius-xl: 28px;
+
+  --radius-lg: 22px;
+
+  --radius-md: 18px;
+
+  --radius-sm: 14px;
+
+  /* ===============================
+     Shadows
+     =============================== */
+
+  --shadow-card:
+    0px 20px 60px rgba(0, 0, 0, 0.35);
+
+  --shadow-hover:
+    0px 25px 70px rgba(0, 0, 0, 0.45);
+
+  /* ===============================
+     Gradients
+     =============================== */
+
+  --gradient-primary:
+    linear-gradient(
+      135deg,
+      #6366f1,
+      #8b5cf6
+    );
+
+  --gradient-card:
+    linear-gradient(
+      180deg,
+      rgba(255,255,255,.05),
+      rgba(255,255,255,.015)
+    );
+
+  --gradient-bg:
+    radial-gradient(
+      circle at top,
+      rgba(99,102,241,.18),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at right,
+      rgba(6,182,212,.12),
+      transparent 40%
+    ),
+    #0b0f1a;
+}
