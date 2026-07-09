@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   PieChart,
@@ -6,26 +7,64 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { ShieldCheck } from "lucide-react";
+import { useDashboardData } from "../../context/DashboardContext";
 
-const data = [
-  {
-    name: "Low Risk",
-    value: 62,
-    color: "#22C55E",
-  },
-  {
-    name: "Medium Risk",
-    value: 24,
-    color: "#F59E0B",
-  },
-  {
-    name: "High Risk",
-    value: 14,
-    color: "#EF4444",
-  },
-];
 
 export default function RiskDistribution() {
+  const { resources } = useDashboardData();
+
+  const data = useMemo(() => {
+    const total = resources.length;
+
+    if (total === 0) {
+      return [
+        { name: "Low Risk", value: 0, color: "#22C55E" },
+        { name: "Medium Risk", value: 0, color: "#F59E0B" },
+        { name: "High Risk", value: 0, color: "#EF4444" },
+      ];
+    }
+
+    let low = 0;
+    let medium = 0;
+    let high = 0;
+
+    resources.forEach((resource) => {
+      const cpu = resource.cpu_percent;
+      const ram = resource.ram_percent;
+
+      if (cpu < 15 && ram < 15) {
+        high++;
+      } else if (cpu < 40 || ram < 40) {
+        medium++;
+      } else {
+        low++;
+      }
+    });
+
+    return [
+      {
+        name: "Low Risk",
+        value: Math.round((low / total) * 100),
+        color: "#22C55E",
+      },
+      {
+        name: "Medium Risk",
+        value: Math.round((medium / total) * 100),
+        color: "#F59E0B",
+      },
+      {
+        name: "High Risk",
+        value: Math.round((high / total) * 100),
+        color: "#EF4444",
+      },
+    ];
+  }, [resources]);
+
+  const totalResources = resources.length;
+
+  const overallHealth =
+    data.find((item) => item.name === "Low Risk")?.value ?? 0;
+
   return (
     <motion.div
       initial={{
@@ -195,7 +234,7 @@ export default function RiskDistribution() {
             "
           >
             <div className="mt-2 text-4xl font-bold tracking-tight text-white">
-              1,284
+              {totalResources}
             </div>
 
             <div className="mt-2 text-sm text-slate-400">
@@ -306,7 +345,11 @@ export default function RiskDistribution() {
               </p>
 
               <h3 className="mt-2 text-2xl font-semibold text-white">
-                Healthy
+                {overallHealth >= 80
+                ? "Healthy"
+                : overallHealth >= 50
+                ? "Moderate"
+                : "Needs Attention"}
               </h3>
 
             </div>
@@ -322,7 +365,7 @@ export default function RiskDistribution() {
                 text-emerald-300
               "
             >
-              86%
+              {overallHealth}%
             </div>
 
           </div>

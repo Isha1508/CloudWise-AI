@@ -1,5 +1,7 @@
 from fastapi import FastAPI
-
+from fastapi.middleware.cors import CORSMiddleware
+from app.cost_audit.routes import router as cost_audit_router
+from app.monitoring.routes import router as monitoring_router
 from app.api.recommendation import (
     router as recommendation_router,
 )
@@ -39,6 +41,16 @@ app = FastAPI(
     description="AI-Assisted Cloud Cost Optimization Platform",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.on_event("startup")
 def startup():
@@ -85,6 +97,8 @@ app.include_router(executive_summary_router)
 app.include_router(dashboard_router)
 app.include_router(resources_router)
 app.include_router(approval_router)
+app.include_router(cost_audit_router)
+app.include_router(monitoring_router)
 
 
 logger.info(

@@ -4,14 +4,57 @@ import {
   Sparkles,
   Send,
   ArrowRight,
+  Loader2,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+import useExecutiveSummary from "../../hooks/useExecutiveSummary";
 
 export default function AIAssistant() {
+  const {
+    summary,
+    loading,
+    error,
+  } = useExecutiveSummary();
+  const navigate = useNavigate();
+
+  if (loading) {
+    return (
+      <div className="flex h-[420px] items-center justify-center rounded-[30px] border border-white/10 bg-[#111827]">
+        <Loader2
+          className="animate-spin text-cyan-400"
+          size={28}
+        />
+      </div>
+    );
+  }
+
+  if (error || !summary) {
+    
+    return (
+      <div className="rounded-[30px] border border-red-500/20 bg-red-500/10 p-6 text-center text-red-300">
+        {error ?? "Unable to load AI Assistant."}
+      </div>
+    );
+  }
+    const recommendation = summary.recommendations?.[0];
+
+    const explainability = recommendation?.explainability;
+
+    const forecast = recommendation?.forecast;
   return (
     <motion.section
-      initial={{ opacity: 0, x: 18 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.45 }}
+      initial={{
+        opacity: 0,
+        x: 18,
+      }}
+      animate={{
+        opacity: 1,
+        x: 0,
+      }}
+      transition={{
+        duration: 0.45,
+      }}
       className="
         relative
         overflow-hidden
@@ -26,15 +69,11 @@ export default function AIAssistant() {
         shadow-[0_18px_45px_rgba(0,0,0,.45)]
       "
     >
-      {/* Background Glow */}
-
       <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-violet-500/10 blur-[110px]" />
 
       <div className="absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-cyan-500/10 blur-[100px]" />
 
       <div className="relative z-10">
-
-        {/* Header */}
 
         <div className="flex items-start justify-between">
 
@@ -81,13 +120,13 @@ export default function AIAssistant() {
                     text-violet-300
                   "
                 >
-                  Beta
+                  Live
                 </span>
 
               </div>
 
               <p className="mt-1 text-xs text-slate-500">
-                Infrastructure Advisor
+                Executive Advisor
               </p>
 
             </div>
@@ -95,8 +134,6 @@ export default function AIAssistant() {
           </div>
 
         </div>
-
-        {/* AI Summary */}
 
         <div
           className="
@@ -120,7 +157,7 @@ export default function AIAssistant() {
             />
 
             <span className="text-sm font-semibold text-cyan-300">
-              AI Summary
+              Executive Summary
             </span>
 
           </div>
@@ -133,25 +170,86 @@ export default function AIAssistant() {
               text-slate-300
             "
           >
-            Found
-            <span className="font-semibold text-white">
-              {" "}42 optimization opportunities
-            </span>
-            with estimated monthly savings of
-            <span className="font-semibold text-emerald-400">
-              {" "}₹14,220.
-            </span>
+            {summary.executive_message}
           </p>
+
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+
+            <p className="text-xs text-slate-500">
+              Monthly Savings
+            </p>
+
+            <p className="mt-2 text-2xl font-bold text-emerald-400">
+              ₹{summary.total_monthly_savings.toLocaleString("en-IN")}
+            </p>
+
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+
+            <p className="text-xs text-slate-500">
+              AI Score
+            </p>
+
+            <p className="mt-2 text-2xl font-bold text-cyan-300">
+              {summary.average_optimization_score}%
+            </p>
+
+          </div>
+
+        </div>
+                <div className="mt-5">
+
+          <div
+            className="
+              rounded-2xl
+              border
+              border-white/10
+              bg-white/[0.04]
+              p-4
+            "
+          >
+
+            <div className="flex items-center gap-2">
+
+              <Sparkles
+                size={14}
+                className="text-cyan-400"
+              />
+
+              <span className="text-sm font-semibold text-white">
+                AI Explainability
+              </span>
+
+            </div>
+
+            <p
+              className="
+                mt-3
+                text-[13px]
+                leading-6
+                text-slate-300
+              "
+            >
+              {explainability?.executive_summary ?? "No executive summary available."}
+            </p>
+
+          </div>
 
         </div>
 
         {/* Quick Actions */}
 
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-5 space-y-2.5">
 
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            onClick={() => navigate("/executive-summary")}
             className="
               flex
               w-full
@@ -169,11 +267,11 @@ export default function AIAssistant() {
             <div>
 
               <p className="text-sm font-semibold text-white">
-                Top Recommendations
+                Business Impact
               </p>
 
               <p className="mt-1 text-[11px] text-cyan-100/80">
-                Highest impact optimizations
+                AI-generated executive insights
               </p>
 
             </div>
@@ -188,6 +286,7 @@ export default function AIAssistant() {
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            onClick={() => navigate("/recommendations")}
             className="
               flex
               w-full
@@ -204,11 +303,11 @@ export default function AIAssistant() {
             <div>
 
               <p className="text-sm font-medium text-white">
-                Explain Waste Score
+                Optimization Summary
               </p>
 
               <p className="mt-1 text-[11px] text-slate-500">
-                AI reasoning behind recommendations
+                Generated from AI explainability
               </p>
 
             </div>
@@ -222,14 +321,13 @@ export default function AIAssistant() {
 
         </div>
 
-        <div className="flex-1" />
-                {/* Suggested Prompts */}
+        {/* Suggested Prompts */}
 
-        <div className="mt-5">
+        <div className="mt-6">
 
           <p
             className="
-              mb-2
+              mb-3
               text-[11px]
               uppercase
               tracking-[0.2em]
@@ -242,9 +340,9 @@ export default function AIAssistant() {
           <div className="flex flex-wrap gap-2">
 
             {[
-              "Idle Resources",
-              "Reduce EC2 Cost",
-              "Monthly Report",
+              "Explain Recommendation",
+              "Business Impact",
+              "Forecast Savings",
             ].map((prompt) => (
 
               <motion.button
@@ -277,8 +375,7 @@ export default function AIAssistant() {
           </div>
 
         </div>
-
-        {/* Bottom */}
+                {/* Bottom */}
 
         <div className="mt-6">
 
@@ -305,7 +402,7 @@ export default function AIAssistant() {
             </div>
 
             <span className="text-[11px] text-slate-500">
-              ~0.8s response
+              ROI: {forecast?.roi_level ?? "-"}
             </span>
 
           </div>
@@ -365,6 +462,34 @@ export default function AIAssistant() {
                 className="text-white"
               />
             </motion.button>
+
+          </div>
+
+          <div
+            className="
+              mt-5
+              rounded-2xl
+              border
+              border-cyan-500/20
+              bg-gradient-to-r
+              from-cyan-500/10
+              to-indigo-500/10
+              p-4
+            "
+          >
+
+            <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
+              Annual Savings Projection
+            </p>
+
+            <h3 className="mt-2 text-3xl font-bold text-white">
+              ₹
+              {summary.total_yearly_savings.toLocaleString("en-IN")}
+            </h3>
+
+            <p className="mt-2 text-sm leading-6 text-slate-300">
+              {explainability?.business_impact ?? "No business impact available."}
+            </p>
 
           </div>
 

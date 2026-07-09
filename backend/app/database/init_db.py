@@ -43,6 +43,26 @@ def initialize_database():
             "updated_at",
             "DATETIME",
         )
+        _add_column_if_missing(
+            connection,
+            "recommendations",
+            "optimization_type",
+            "TEXT DEFAULT 'VM Rightsizing'",
+        )
+
+        _add_column_if_missing(
+            connection,
+            "recommendations",
+            "recommendation_title",
+            "TEXT DEFAULT 'Rightsize Instance'",
+        )
+
+        _add_column_if_missing(
+            connection,
+            "recommendations",
+            "priority",
+            "TEXT DEFAULT 'Medium'",
+        )
         _copy_legacy_network_values(connection)
         _backfill_recommendation_values(connection)
         _create_indexes(connection)
@@ -137,6 +157,27 @@ def _backfill_recommendation_values(connection):
         text(
             "UPDATE recommendations "
             "SET updated_at = COALESCE(updated_at, created_at, CURRENT_TIMESTAMP)"
+        )
+    )
+
+    connection.execute(
+        text(
+            "UPDATE recommendations "
+            "SET optimization_type = COALESCE(optimization_type, 'VM Rightsizing')"
+        )
+    )
+
+    connection.execute(
+        text(
+            "UPDATE recommendations "
+            "SET recommendation_title = COALESCE(recommendation_title, 'Rightsize Instance')"
+        )
+    )
+
+    connection.execute(
+        text(
+            "UPDATE recommendations "
+            "SET priority = COALESCE(priority, 'Medium')"
         )
     )
 

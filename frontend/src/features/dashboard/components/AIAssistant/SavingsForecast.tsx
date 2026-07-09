@@ -1,20 +1,68 @@
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   TrendingUp,
   IndianRupee,
   ArrowUpRight,
 } from "lucide-react";
-
-const forecast = [
-  { month: "Jun", value: 8200 },
-  { month: "Jul", value: 11200 },
-  { month: "Aug", value: 15400 },
-  { month: "Sep", value: 18600 },
-];
+import { useDashboardData } from "../../context/DashboardContext";
+import { formatCurrency } from "../../utils/formatters";
+import { useNavigate } from "react-router-dom";
 
 export default function SavingsForecast() {
-  const max = Math.max(...forecast.map((i) => i.value));
+  const { dashboard } = useDashboardData();
+  const navigate = useNavigate();
 
+  const monthlySavings =
+    dashboard?.estimated_monthly_savings ?? 0;
+
+  const monthlyWaste =
+    dashboard?.estimated_monthly_waste ?? 0;
+
+  const monthlyCost =
+    dashboard?.total_monthly_cost ?? 0;
+
+  const forecast = useMemo(() => {
+    return [
+      {
+        month: "Current",
+        value: monthlySavings,
+      },
+      {
+        month: "30 Days",
+        value: Math.round(monthlySavings * 1.1),
+      },
+      {
+        month: "60 Days",
+        value: Math.round(monthlySavings * 1.2),
+      },
+      {
+        month: "90 Days",
+        value: Math.round(monthlySavings * 1.3),
+      },
+    ];
+  }, [monthlySavings]);
+
+  const max = Math.max(
+    ...forecast.map((item) => item.value),
+    1
+  );
+
+  const annualSavings = monthlySavings * 12;
+
+  const averageMonthly = monthlySavings;
+
+  const roi =
+    monthlyCost > 0
+      ? (monthlySavings / monthlyCost) * 100
+      : 0;
+
+  const savingsGrowth =
+    monthlyWaste > 0
+      ? Math.round(
+          (monthlySavings / monthlyWaste) * 100
+        )
+      : 0;
   return (
     <motion.div
       initial={{
@@ -67,7 +115,7 @@ export default function SavingsForecast() {
               Forecast
             </p>
 
-            <h2 className="mt-3 text-2xl font-semibold text-white">
+            <h2 className="mt-3 text-xl lg:text-2xl font-semibold text-white">
               Savings Forecast
             </h2>
 
@@ -79,7 +127,7 @@ export default function SavingsForecast() {
 
           <div className="flex flex-col items-end gap-3">
 
-            <div className=" rounded-full bg-emerald-500/15 px-6 py-2 text-sm font-semibold text-emerald-400">+23% </div>
+            <div className=" rounded-full bg-emerald-500/15 px-6 py-2 text-sm font-semibold text-emerald-400">+{savingsGrowth}%</div>
 
             <div
               className="
@@ -114,7 +162,7 @@ export default function SavingsForecast() {
           </p>
 
           <h3 className="mt-2 text-5xl font-bold text-white">
-            ₹42,660
+            ₹{formatCurrency(monthlySavings)}
           </h3>
 
         </div>
@@ -200,7 +248,7 @@ export default function SavingsForecast() {
             p-6
           "
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
 
             <div>
 
@@ -222,8 +270,8 @@ export default function SavingsForecast() {
                   className="text-emerald-400"
                 />
 
-                <span className="text-4xl font-bold text-white">
-                  97,200
+                <span className="text-3xl lg:text-4xl font-bold text-white">
+                  {formatCurrency(annualSavings)}
                 </span>
 
               </div>
@@ -241,6 +289,7 @@ export default function SavingsForecast() {
                   inline-flex
                   items-center
                   gap-2
+                  w-fit
                   rounded-full
                   bg-emerald-500/15
                   px-4
@@ -251,7 +300,7 @@ export default function SavingsForecast() {
                 <ArrowUpRight size={18} />
 
                 <span className="font-semibold">
-                  +24%
+                  +{savingsGrowth}%
                 </span>
 
               </div>
@@ -266,6 +315,8 @@ export default function SavingsForecast() {
 
         </div>
 
+        
+        
         {/* Bottom Stats */}
 
         <div className="mt-6 grid grid-cols-3 gap-4">
@@ -283,8 +334,8 @@ export default function SavingsForecast() {
               Avg / Month
             </p>
 
-            <p className="mt-2 text-2xl font-semibold text-white">
-              ₹10.6K
+            <p className="mt-2 text-xl lg:text-2xl truncate font-semibold text-white">
+              {formatCurrency(averageMonthly)}
             </p>
 
           </div>
@@ -302,8 +353,8 @@ export default function SavingsForecast() {
               Confidence
             </p>
 
-            <p className="mt-2 text-2xl font-semibold text-cyan-300">
-              97%
+            <p className="mt-6 text-xl lg:text-2xl font-semibold text-cyan-300">
+              {dashboard?.average_optimization_score ?? 0}%
             </p>
 
           </div>
@@ -321,8 +372,8 @@ export default function SavingsForecast() {
               ROI
             </p>
 
-            <p className="mt-2 text-2xl font-semibold text-emerald-400">
-              3.8x
+            <p className="mt-6 text-xl lg:text-2xl font-semibold text-emerald-400">
+              {roi.toFixed(1)}%
             </p>
 
           </div>
@@ -330,6 +381,27 @@ export default function SavingsForecast() {
         </div>
 
       </div>
+      <div className="mt-6 flex w-full justify-center">
+  <motion.button
+    whileHover={{ scale: 1.02 }}
+    whileTap={{ scale: 0.98 }}
+    onClick={() => navigate("/recommendations")}
+    className="
+      rounded-2xl
+      bg-gradient-to-r
+      from-cyan-500
+      via-blue-500
+      to-indigo-500
+      px-17
+      py-3
+      font-semibold
+      text-white
+      shadow-[0_10px_30px_rgba(34,211,238,.35)]
+    "
+  >
+    View Recommendations
+  </motion.button>
+</div>
 
     </motion.div>
   );

@@ -122,6 +122,20 @@ class RecommendationModel(Base):
         index=True,
     )
 
+    # New
+    optimization_type = Column(
+        String,
+        nullable=False,
+        default="VM Rightsizing",
+        index=True,
+    )
+
+    recommendation_title = Column(
+        String,
+        nullable=False,
+        default="Rightsize Instance",
+    )
+
     recommended_instance = Column(String)
 
     recommended_monthly_cost = Column(Float)
@@ -133,6 +147,12 @@ class RecommendationModel(Base):
     confidence = Column(Integer)
 
     risk = Column(String)
+
+    # New
+    priority = Column(
+        String,
+        default="Medium",
+    )
 
     status = Column(
         String,
@@ -156,7 +176,6 @@ class RecommendationModel(Base):
         "ResourceModel",
         back_populates="recommendations",
     )
-
 
 class AuditLogModel(Base):
     __tablename__ = "audit_logs"

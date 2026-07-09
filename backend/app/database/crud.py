@@ -239,7 +239,7 @@ class DatabaseCRUD:
 
     @staticmethod
     def save_recommendation(
-        db: Session,
+    db: Session,
         resource_id: int,
         recommended_instance: str,
         recommended_monthly_cost: float,
@@ -247,24 +247,44 @@ class DatabaseCRUD:
         yearly_savings: float,
         confidence: int,
         risk: str,
+        optimization_type: str = "VM Rightsizing",
+        recommendation_title: str = "Rightsize Instance",
+        priority: str = "Medium",
     ):
 
         recommendation = RecommendationModel(
+
             resource_id=resource_id,
+
+            optimization_type=optimization_type,
+
+            recommendation_title=recommendation_title,
+
             recommended_instance=recommended_instance,
+
             recommended_monthly_cost=recommended_monthly_cost,
+
             monthly_savings=monthly_savings,
+
             yearly_savings=yearly_savings,
+
             confidence=confidence,
+
             risk=risk,
+
+            priority=priority,
+
         )
 
         db.add(recommendation)
+
         db.commit()
+
         db.refresh(recommendation)
 
         return recommendation
-
+        
+    
     @staticmethod
     def update_recommendation(
         db: Session,
@@ -275,6 +295,9 @@ class DatabaseCRUD:
         yearly_savings: float,
         confidence: int,
         risk: str,
+        optimization_type: str = "VM Rightsizing",
+        recommendation_title: str = "Rightsize Instance",
+        priority: str = "Medium",
     ):
 
         recommendation = DatabaseCRUD.get_recommendation(
@@ -285,19 +308,32 @@ class DatabaseCRUD:
         if recommendation is None:
             return None
 
+        recommendation.optimization_type = optimization_type
+
+        recommendation.recommendation_title = recommendation_title
+
+        recommendation.priority = priority
+
         recommendation.recommended_instance = (
             recommended_instance
         )
+
         recommendation.recommended_monthly_cost = (
             recommended_monthly_cost
         )
+
         recommendation.monthly_savings = monthly_savings
+
         recommendation.yearly_savings = yearly_savings
+
         recommendation.confidence = confidence
+
         recommendation.risk = risk
+
         recommendation.updated_at = datetime.utcnow()
 
         db.commit()
+
         db.refresh(recommendation)
 
         return recommendation

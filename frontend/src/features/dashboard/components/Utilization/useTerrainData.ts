@@ -1,76 +1,110 @@
 import { useEffect, useState } from "react";
+
+import resourceService, {
+  type Resource,
+} from "../../services/resource.service";
+
 import type { UtilizationMetrics } from "./types";
 
 const HISTORY_LENGTH = 20;
 
-const random = (
-  value: number,
-  variation: number
-) =>
-  Math.max(
-    0,
-    Math.min(
-      1,
-      value +
-        (Math.random() - 0.5) *
-          variation
-    )
-  );
-
-const INITIAL_METRICS: UtilizationMetrics = {
-  cpu: 0.64,
-  memory: 0.42,
-  disk: 0.36,
-  network: 0.28,
-  aiConfidence: 0.96,
-};
-
 export function useTerrainData() {
   const [metrics, setMetrics] =
-    useState<UtilizationMetrics>(INITIAL_METRICS);
+    useState<UtilizationMetrics>({
+      cpu: 0,
+      memory: 0,
+      disk: 0,
+      network: 0,
+      aiConfidence: 0,
+    });
 
-  const [history, setHistory] = useState<
-    UtilizationMetrics[]
-  >(() =>
-    Array.from({ length: HISTORY_LENGTH }, () => INITIAL_METRICS)
-  );
+  const [history, setHistory] =
+    useState<UtilizationMetrics[]>([]);
+
+  const loadMetrics = async () => {
+    try {
+      const resources =
+        await resourceService.getResources();
+
+      if (!resources.length) {
+        return;
+      }
+
+      const cpu =
+        resources.reduce(
+          (sum: number, item: Resource) => sum + item.cpu_percent,
+          0
+        ) /
+        resources.length;
+
+      const memory =
+        resources.reduce(
+          (sum: number, item: Resource) => sum + item.ram_percent,
+          0
+        ) /
+        resources.length;
+
+      const disk =
+        resources.reduce(
+          (sum: number, item: Resource) => sum + item.disk_percent,
+          0
+        ) /
+        resources.length;
+
+      const network =
+        resources.reduce(
+          (sum: number, item: Resource) => sum + item.network_bytes_per_second,
+          0
+        ) /
+        resources.length;
+
+      const metrics: UtilizationMetrics = {
+        cpu: cpu / 100,
+        memory: memory / 100,
+        disk: disk / 100,
+
+        network: Math.min(
+          network / 1000,
+          1
+        ),
+
+        aiConfidence:
+          cpu < 30 && memory < 40
+            ? 0.96
+            : cpu < 60
+            ? 0.88
+            : 0.72,
+      };
+
+      setMetrics(metrics);
+
+      setHistory((previous) => {
+        const updated = [
+          ...previous,
+          metrics,
+        ];
+
+        return updated.slice(
+          -HISTORY_LENGTH
+        );
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   useEffect(() => {
+    loadMetrics();
+
     const interval =
-      setInterval(() => {
-        setMetrics((prev) => {
-          const next: UtilizationMetrics = {
-            cpu: random(prev.cpu, 0.08),
-            memory: random(
-              prev.memory,
-              0.06
-            ),
-            disk: random(
-              prev.disk,
-              0.03
-            ),
-            network: random(
-              prev.network,
-              0.12
-            ),
-            aiConfidence: random(
-              prev.aiConfidence,
-              0.015
-            ),
-          };
-
-          setHistory((prevHistory) => [
-            ...prevHistory.slice(-(HISTORY_LENGTH - 1)),
-            next,
-          ]);
-
-          return next;
-        });
-      }, 2000);
+      setInterval(loadMetrics, 5000);
 
     return () =>
       clearInterval(interval);
   }, []);
 
-  return { metrics, history };
+  return {
+    metrics,
+    history,
+  };
 }

@@ -85,15 +85,33 @@ class DashboardService:
                 resource.monthly_cost
             )
 
-            optimization = (
-                self.optimization_calculator.calculate(
-                    cpu_average=resource.cpu_percent,
-                    memory_average=resource.ram_percent,
-                    monthly_savings=resource.monthly_cost
-                    * 0.20,
-                    cpu_trend="Stable",
-                    cpu_stability="High",
-                )
+            resource_recommendations = [
+                recommendation
+                for recommendation in recommendations
+                if recommendation.resource_id == resource.id
+            ]
+
+            if resource_recommendations:
+
+                recommendation = resource_recommendations[0]
+
+                if recommendation.priority in ("Low", "Ignore"):
+                    healthy += 1
+                else:
+                    critical += 1
+
+                monthly_savings = recommendation.monthly_savings
+
+            else:
+
+                monthly_savings = resource.monthly_cost * 0.20
+
+            optimization = self.optimization_calculator.calculate(
+                cpu_average=resource.cpu_percent,
+                memory_average=resource.ram_percent,
+                monthly_savings=recommendation.monthly_savings,
+                cpu_trend="Stable",
+                cpu_stability="Highly Stable",
             )
 
             optimization_scores.append(

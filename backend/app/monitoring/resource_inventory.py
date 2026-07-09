@@ -81,27 +81,81 @@ class ResourceInventory:
 
                     Resource(
 
-                        provider=resource_config["provider"],
+    provider=resource_config["provider"],
 
-                        instance_type=resource_config["instance_type"],
+    instance_type=resource_config["instance_type"],
 
-                        prometheus_instance=instance,
+    prometheus_instance=instance,
 
-                        vcpu=resource_config["vcpu"],
+    vcpu=resource_config["vcpu"],
 
-                        ram_gb=resource_config["ram_gb"],
+    ram_gb=resource_config["ram_gb"],
 
-                        cpu_percent=cpu_percent,
+    cpu_percent=cpu_percent,
 
-                        ram_percent=ram_percent,
+    ram_percent=ram_percent,
 
-                        disk_percent=disk_percent,
+    disk_percent=disk_percent,
 
-                        network_bytes_per_second=network_bytes_per_second,
+    network_bytes_per_second=network_bytes_per_second,
 
-                        monthly_cost=resource_config["monthly_cost"],
+    monthly_cost=resource_config["monthly_cost"],
 
-                    )
+    # =====================================================
+    # Phase 2.3 Storage Metadata
+    # =====================================================
+
+    volume_id=resource_config.get(
+        "volume_id",
+        "",
+    ),
+
+    volume_size_gb=resource_config.get(
+        "volume_size_gb",
+        0,
+    ),
+
+    used_storage_gb=resource_config.get(
+        "used_storage_gb",
+        0,
+    ),
+
+    storage_monthly_cost=resource_config.get(
+        "storage_monthly_cost",
+        0,
+    ),
+
+    attached=resource_config.get(
+        "attached",
+        True,
+    ),
+
+    snapshot_count=resource_config.get(
+        "snapshot_count",
+        0,
+    ),
+
+    snapshot_storage_gb=resource_config.get(
+        "snapshot_storage_gb",
+        0,
+    ),
+
+    load_balancer_attached=resource_config.get(
+        "load_balancer_attached",
+        False,
+    ),
+
+    kubernetes_node=resource_config.get(
+        "kubernetes_node",
+        False,
+    ),
+
+    container_count=resource_config.get(
+        "container_count",
+        0,
+    ),
+
+)
 
                 )
 

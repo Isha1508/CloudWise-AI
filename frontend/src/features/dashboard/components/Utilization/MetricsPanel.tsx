@@ -171,7 +171,7 @@ export default function MetricsPanel({
         </div>
       </div>
 
-      <div className="mt-3 space-y-3">
+      <div className="mt-3 space-y-8">
         <MetricRow
           title="CPU Usage"
           displayValue={`${Math.round(metrics.cpu * 100)}%`}

@@ -4,16 +4,6 @@ from app.models.recommendation_response import RecommendationResponse
 class RecommendationResponseBuilder:
     """
     Builds the API response for a single optimization recommendation.
-
-    Responsibility:
-    - Convert the internal recommendation results into the
-      RecommendationResponse model returned by the REST API.
-
-    This class does NOT:
-    - Perform optimization
-    - Calculate savings
-    - Analyze trends
-    - Compute confidence or risk
     """
 
     @staticmethod
@@ -30,6 +20,26 @@ class RecommendationResponseBuilder:
         risk: str,
         policy: str,
     ) -> RecommendationResponse:
+
+        metadata = recommendation.get(
+            "metadata",
+            {},
+        )
+
+        optimization_type = recommendation.get(
+            "optimization_type",
+            "VM Rightsizing",
+        )
+
+        recommendation_title = recommendation.get(
+            "title",
+            "Rightsize Instance",
+        )
+
+        priority = recommendation.get(
+            "priority",
+            "Medium",
+        )
 
         return RecommendationResponse(
 
@@ -84,23 +94,35 @@ class RecommendationResponseBuilder:
             risk=risk,
 
             reason=RecommendationResponseBuilder._reason(
-                confidence,
-                risk,
+                optimization_type=optimization_type,
+                confidence=confidence,
+                risk=risk,
             ),
+
+            optimization_type=optimization_type,
+
+            recommendation_title=recommendation_title,
+
+            priority=priority,
+
+            metadata=metadata,
         )
 
     @staticmethod
     def _reason(
+        optimization_type: str,
         confidence: int,
         risk: str,
     ) -> str:
 
         return (
-            "Historical resource utilization remained consistently "
-            f"below the configured optimization thresholds. "
-            f"The recommendation has a confidence score of {confidence}% "
-            f"with an assessed risk level of '{risk}'. "
-            "After applying the configured safety buffer, the workload "
-            "can safely run on a smaller instance while maintaining "
-            "expected performance and reducing infrastructure cost."
+            f"{optimization_type} was selected based on "
+            "resource utilization analysis and optimization "
+            "policies. "
+            f"The recommendation has a confidence score of "
+            f"{confidence}% with an assessed risk level of "
+            f"'{risk}'. "
+            "The projected savings were calculated using the "
+            "current infrastructure configuration together "
+            "with the recommended optimization."
         )

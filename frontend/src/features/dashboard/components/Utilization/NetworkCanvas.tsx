@@ -8,7 +8,7 @@ export default function NetworkCanvas({
 }: NetworkCanvasProps) {
   return (
     <div
-      className="rounded-[30px] border border-white/10
+      className="h-full rounded-[30px] border border-white/10
       bg-gradient-to-br
       from-[#07111F]
       via-[#0B1325]

@@ -5,6 +5,7 @@ import {
   FileText,
   CheckCircle2,
   Settings,
+  Receipt,
 } from "lucide-react";
 
 export const sidebarItems = [
@@ -17,6 +18,11 @@ export const sidebarItems = [
     title: "Resources",
     icon: Server,
     path: "/resources",
+  },
+  {
+    title: "Cost Audit",
+    icon: Receipt,
+    path: "/cost-audit",
   },
   {
     title: "AI Recommendations",

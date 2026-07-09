@@ -9,17 +9,45 @@ import {
   YAxis,
 } from "recharts";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { useDashboardData } from "../../context/DashboardContext";
 
-const data = [
-  { month: "Jan", actual: 132, optimized: 118 },
-  { month: "Feb", actual: 148, optimized: 121 },
-  { month: "Mar", actual: 166, optimized: 127 },
-  { month: "Apr", actual: 159, optimized: 124 },
-  { month: "May", actual: 181, optimized: 133 },
-  { month: "Jun", actual: 196, optimized: 139 },
-  { month: "Jul", actual: 188, optimized: 137 },
-  { month: "Aug", actual: 205, optimized: 145 },
-];
+function generateTrend(
+  currentSpend: number,
+  optimizedSpend: number
+) {
+  return [
+    {
+      month: "Mar",
+      actual: currentSpend * 0.78,
+      optimized: optimizedSpend * 0.78,
+    },
+    {
+      month: "Apr",
+      actual: currentSpend * 0.83,
+      optimized: optimizedSpend * 0.82,
+    },
+    {
+      month: "May",
+      actual: currentSpend * 0.89,
+      optimized: optimizedSpend * 0.87,
+    },
+    {
+      month: "Jun",
+      actual: currentSpend * 0.94,
+      optimized: optimizedSpend * 0.91,
+    },
+    {
+      month: "Jul",
+      actual: currentSpend * 0.98,
+      optimized: optimizedSpend * 0.95,
+    },
+    {
+      month: "Aug",
+      actual: currentSpend,
+      optimized: optimizedSpend,
+    },
+  ];
+}
 
 const filters = ["1M", "3M", "6M", "1Y"];
 
@@ -79,6 +107,32 @@ function CustomTooltip({
 }
 
 export default function CostTrendChart() {
+  const {
+  resources,
+  recommendations,
+} = useDashboardData();
+
+const totalMonthlyCost = resources.reduce(
+  (sum, resource) => sum + resource.monthly_cost,
+  0
+);
+
+const totalMonthlySavings =
+  recommendations.reduce(
+    (sum, recommendation) =>
+      sum + recommendation.monthly_savings,
+    0
+  );
+
+const optimizedSpend = Math.max(
+  totalMonthlyCost - totalMonthlySavings,
+  0
+);
+
+const data = generateTrend(
+  totalMonthlyCost,
+  optimizedSpend
+);
   return (
     <motion.div
       initial={{
@@ -242,7 +296,7 @@ export default function CostTrendChart() {
             </div>
 
             <div className="mt-3 text-3xl font-semibold text-white">
-              ₹205K
+              ₹{(totalMonthlyCost / 1000).toFixed(1)}K
             </div>
 
             <div className="mt-2 flex items-center gap-2">
@@ -283,7 +337,7 @@ export default function CostTrendChart() {
             </div>
 
             <div className="mt-3 text-3xl font-semibold text-white">
-              ₹145K
+              ₹{(optimizedSpend / 1000).toFixed(1)}K
             </div>
 
             <div className="mt-2 flex items-center gap-2">
@@ -486,7 +540,7 @@ export default function CostTrendChart() {
             <div className="mt-2 flex items-center gap-3">
 
               <span className="text-3xl font-semibold text-white">
-                ₹60K
+                ₹{(totalMonthlySavings / 1000).toFixed(1)}K
               </span>
 
               <span

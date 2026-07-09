@@ -88,7 +88,7 @@ export default function ServiceGrid({
               scale: 1.02,
             }}
             className="
-              w-full min-h-[145px]
+              w-full min-h-[233px]
               rounded-2xl
               border
               border-white/10

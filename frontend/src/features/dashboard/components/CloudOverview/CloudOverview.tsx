@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Cloud,
@@ -7,43 +8,41 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-const providers = [
-  {
-    id: 1,
-    provider: "Amazon Web Services",
-    short: "AWS",
-    resources: 84,
-    spend: "₹52.4K",
-    health: 96,
-    uptime: "99.98%",
-    color: "#F59E0B",
-    glow: "bg-amber-500/10",
-  },
-  {
-    id: 2,
-    provider: "Microsoft Azure",
-    short: "Azure",
-    resources: 61,
-    spend: "₹37.8K",
-    health: 98,
-    uptime: "99.99%",
-    color: "#3B82F6",
-    glow: "bg-blue-500/10",
-  },
-  {
-    id: 3,
-    provider: "Google Cloud",
-    short: "GCP",
-    resources: 39,
-    spend: "₹18.7K",
-    health: 94,
-    uptime: "99.95%",
-    color: "#22C55E",
-    glow: "bg-emerald-500/10",
-  },
-];
+import { useDashboardData } from "../../context/DashboardContext";
+import { buildProviderSummary } from "../../utils/providerSummary";
+import { useNavigate } from "react-router-dom";
 
 export default function CloudOverview() {
+  const { resources } = useDashboardData();
+  const navigate = useNavigate();
+
+  const providers = useMemo(
+    () => buildProviderSummary(resources),
+    [resources]
+  );
+
+  const totalResources = resources.length;
+
+  const totalSpend = resources.reduce(
+    (sum, resource) => sum + resource.monthly_cost,
+    0
+  );
+
+  const { dashboard } = useDashboardData();
+
+const overallHealth =
+  dashboard?.average_optimization_score ??
+  (
+    providers.length === 0
+      ? 0
+      : Math.round(
+          providers.reduce(
+            (sum, provider) => sum + provider.health,
+            0,
+          ) / providers.length,
+        )
+  );
+
   return (
     <motion.section
       initial={{
@@ -116,38 +115,50 @@ export default function CloudOverview() {
           </div>
 
           <motion.button
-            whileHover={{
-              scale: 1.04,
-            }}
-            whileTap={{
-              scale: .98,
-            }}
-            className="
-              flex
-              items-center
-              gap-2
-              rounded-xl
-              border
-              border-white/10
-              bg-white/5
-              px-4
-              py-2
-              text-sm
-              text-cyan-300
-            "
-          >
-            View Details
-
-            <ArrowRight size={16} />
-
-          </motion.button>
+  disabled={providers.length === 0}
+  whileHover={{ scale: 1.04 }}
+  whileTap={{ scale: 0.98 }}
+  onClick={() => navigate("/resources")}
+  className="
+    flex
+    items-center
+    gap-2
+    rounded-xl
+    border
+    border-white/10
+    bg-white/5
+    px-4
+    py-2
+    text-sm
+    text-cyan-300
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+  "
+>
+  View Details
+  <ArrowRight size={16} />
+</motion.button>
 
         </div>
 
         {/* Provider Cards */}
 
         <div className="mt-8 space-y-4">
-                      {providers.map((provider, index) => (
+          {providers.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-white/10 p-10 text-center">
+            <Cloud className="mx-auto mb-4 text-slate-500" size={40} />
+
+            <p className="text-lg font-medium text-white">
+              No cloud resources found
+            </p>
+
+            <p className="mt-2 text-sm text-slate-400">
+              Connect a cloud provider or wait for the monitoring service to
+              collect infrastructure metrics.
+            </p>
+          </div>
+        ) : (
+              providers.map((provider, index) => (
             <motion.div
               key={provider.id}
               initial={{
@@ -247,7 +258,13 @@ export default function CloudOverview() {
                       text-emerald-400
                     "
                   >
-                    Healthy
+                    {provider.health >= 95
+                      ? "Excellent"
+                      : provider.health >= 80
+                      ? "Healthy"
+                      : provider.health >= 60
+                      ? "Warning"
+                      : "Critical"}
                   </div>
 
                 </div>
@@ -383,15 +400,16 @@ export default function CloudOverview() {
                     </p>
 
                     <p className="mt-1 font-medium text-white">
-                      Infrastructure Healthy
+                      {provider.resources > 0
+                      ? "AI optimization available"
+                      : "No recommendations"}
                     </p>
 
                   </div>
 
                   <motion.button
-                    whileHover={{
-                      x: 4,
-                    }}
+                    whileHover={{ x: 4 }}
+                    onClick={() => navigate("/resources")}
                     className="
                       flex
                       items-center
@@ -407,9 +425,7 @@ export default function CloudOverview() {
                     "
                   >
                     Inspect
-
                     <ArrowRight size={16} />
-
                   </motion.button>
 
                 </div>
@@ -419,7 +435,8 @@ export default function CloudOverview() {
 
             </motion.div>
 
-          ))}
+            ))
+          )}
 
         </div>
 
@@ -442,24 +459,23 @@ export default function CloudOverview() {
 
             <div>
 
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                Total Resources
-              </p>
+              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Total Resources</p>
 
-              <h3 className="mt-2 text-3xl font-semibold text-white">
-                184
-              </h3>
+            <h3 className="mt-2 text-3xl font-semibold text-white">{totalResources}</h3>
 
             </div>
 
             <div>
 
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">
-                Monthly Spend
-              </p>
+              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Monthly Spend</p>
 
               <h3 className="mt-2 text-3xl font-semibold text-white">
-                ₹108.9K
+                {new Intl.NumberFormat("en-IN", {
+                style: "currency",
+                currency: "INR",
+                notation: totalSpend >= 1000 ? "compact" : "standard",
+                maximumFractionDigits: 1,
+              }).format(totalSpend)}
               </h3>
 
             </div>
@@ -472,9 +488,7 @@ export default function CloudOverview() {
 
               <div className="mt-2 flex items-center gap-3">
 
-                <span className="text-3xl font-semibold text-white">
-                  96%
-                </span>
+                <span className="text-3xl font-semibold text-white">{overallHealth}%</span>
 
                 <span
                   className="
@@ -487,7 +501,13 @@ export default function CloudOverview() {
                     text-emerald-400
                   "
                 >
-                  Excellent
+                  {overallHealth >= 95
+                  ? "Excellent"
+                  : overallHealth >= 80
+                  ? "Good"
+                  : overallHealth >= 60
+                  ? "Fair"
+                  : "Needs Attention"}
                 </span>
 
               </div>

@@ -25,6 +25,11 @@ class CloudWiseScheduler:
         logger.info(
             "Starting CloudWise Scheduler..."
         )
+        logger.info(
+            "Running initial scheduler cycle..."
+        )
+
+        self.run()
 
         self.scheduler.add_job(
             self.run,

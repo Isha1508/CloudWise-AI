@@ -14,6 +14,7 @@ export default function LiveUtilization() {
   return (
     <section
       className="
+      min-h-[780px]
       rounded-[32px]
       border
       border-white/10

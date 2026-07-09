@@ -16,7 +16,7 @@ class OptimizationPolicy:
 
             "require_approval": True,
 
-            "auto_execute": False
+            "auto_execute": False,
         },
 
         "Balanced": {
@@ -33,7 +33,7 @@ class OptimizationPolicy:
 
             "require_approval": True,
 
-            "auto_execute": False
+            "auto_execute": False,
         },
 
         "Conservative": {
@@ -50,8 +50,8 @@ class OptimizationPolicy:
 
             "require_approval": True,
 
-            "auto_execute": False
-        }
+            "auto_execute": False,
+        },
 
     }
 
@@ -70,9 +70,69 @@ class ResourceDiscoveryConfig:
 
         "monthly_cost": 9300,
 
+        # =====================================================
+        # Phase 2.3 Storage Metadata
+        # =====================================================
+
+        "volume_id": "vol-default",
+
+        "volume_size_gb": 100,
+
+        "used_storage_gb": 18,
+
+        "storage_monthly_cost": 650,
+
+        "attached": True,
+
+        "snapshot_count": 2,
+
+        "snapshot_storage_gb": 12,
+
+        "load_balancer_attached": False,
+
+        "kubernetes_node": False,
+
+        "container_count": 0,
     }
 
-    RESOURCE_MAPPINGS = {}
+    RESOURCE_MAPPINGS = {
+
+        # Example resource
+
+        "node-exporter:9100": {
+
+            "provider": "aws",
+
+            "instance_type": "t3.xlarge",
+
+            "vcpu": 4,
+
+            "ram_gb": 16,
+
+            "monthly_cost": 9300,
+
+            "volume_id": "vol-001",
+
+            "volume_size_gb": 100,
+
+            "used_storage_gb": 14,
+
+            "storage_monthly_cost": 650,
+
+            "attached": True,
+
+            "snapshot_count": 4,
+
+            "snapshot_storage_gb": 21,
+
+            "load_balancer_attached": False,
+
+            "kubernetes_node": False,
+
+            "container_count": 0,
+        },
+
+    }
 
     @classmethod
     def get_resource_config(

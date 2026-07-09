@@ -5,6 +5,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class RecommendationResponse(BaseModel):
 
+    # =====================================================
+    # Existing Fields
+    # =====================================================
+
     current_instance: str
 
     recommended_instance: str
@@ -33,6 +37,20 @@ class RecommendationResponse(BaseModel):
 
     reason: str
 
+    # =====================================================
+    # Phase 2.3 Enterprise Fields
+    # =====================================================
+
+    optimization_type: str = "VM Rightsizing"
+
+    recommendation_title: str = "Rightsize Instance"
+
+    priority: str = "Medium"
+
+    metadata: dict = Field(
+        default_factory=dict,
+    )
+
 
 class StoredRecommendationResponse(BaseModel):
 
@@ -53,6 +71,12 @@ class StoredRecommendationResponse(BaseModel):
     risk: str
 
     status: str
+
+    optimization_type: str = "VM Rightsizing"
+
+    recommendation_title: str = "Rightsize Instance"
+
+    priority: str = "Medium"
 
     created_at: datetime
 
